@@ -1,0 +1,251 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner profile metadata for an Aegis Yard engineer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "updatedAt"]
+    },
+    "WorkspacePrefs": {
+      "title": "WorkspacePrefs",
+      "description": "Active vessel and 5D economic model parameters saved per user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeVesselId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "laborRateUsdHr": { "type": "number" },
+        "launchCostUsdKg": { "type": "number" },
+        "contingencyPct": { "type": "number" },
+        "shifts": { "type": "integer" },
+        "automationOffsetPct": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "activeVesselId",
+        "laborRateUsdHr",
+        "launchCostUsdKg",
+        "contingencyPct",
+        "shifts",
+        "automationOffsetPct",
+        "updatedAt"
+      ]
+    },
+    "VesselOverrideDoc": {
+      "title": "VesselOverrideDoc",
+      "description": "Compact numeric overrides for a single vessel stored per user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vesselId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "designation": { "type": "string", "maxLength": 32 },
+        "name": { "type": "string", "maxLength": 80 },
+        "dryTonnes": { "type": "number" },
+        "propellantTonnes": { "type": "number" },
+        "payloadTonnes": { "type": "number" },
+        "totalThrustKn": { "type": "number" },
+        "ispSec": { "type": "number" },
+        "deltaVKms": { "type": "number" },
+        "reactorMw": { "type": "number" },
+        "radiatorMw": { "type": "number" },
+        "lengthM": { "type": "number" },
+        "beamM": { "type": "number" },
+        "heightM": { "type": "number" },
+        "armorScale": { "type": "number" },
+        "hardpointCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "vesselId",
+        "designation",
+        "name",
+        "dryTonnes",
+        "propellantTonnes",
+        "payloadTonnes",
+        "totalThrustKn",
+        "ispSec",
+        "deltaVKms",
+        "reactorMw",
+        "radiatorMw",
+        "lengthM",
+        "beamM",
+        "heightM",
+        "updatedAt"
+      ]
+    },
+    "FlightLog": {
+      "title": "FlightLog",
+      "description": "Saved flight simulation run with USD build and fuel cost comparison.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vesselId": { "type": "string", "maxLength": 80 },
+        "vesselLabel": { "type": "string", "maxLength": 120 },
+        "fromId": { "type": "string", "maxLength": 32 },
+        "toId": { "type": "string", "maxLength": 32 },
+        "propulsionMode": { "type": "string", "enum": ["sublight", "warp"] },
+        "warpFactor": { "type": "number" },
+        "transitLabel": { "type": "string", "maxLength": 64 },
+        "fuelCostUsd": { "type": "number" },
+        "buildCostUsd": { "type": "number" },
+        "totalMissionUsd": { "type": "number" },
+        "feasible": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "vesselId",
+        "vesselLabel",
+        "fromId",
+        "toId",
+        "propulsionMode",
+        "warpFactor",
+        "transitLabel",
+        "fuelCostUsd",
+        "buildCostUsd",
+        "totalMissionUsd",
+        "feasible",
+        "createdAt"
+      ]
+    },
+    "EvidenceDoc": {
+      "title": "EvidenceDoc",
+      "description": "Engineering verification evidence entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vesselId": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 160 },
+        "subsystem": { "type": "string", "maxLength": 48 },
+        "status": {
+          "type": "string",
+          "enum": ["verified", "prepared", "outstanding", "blocked", "failed"]
+        },
+        "measuredValue": { "type": "string", "maxLength": 120 },
+        "requiredValue": { "type": "string", "maxLength": 120 },
+        "author": { "type": "string", "maxLength": 80 },
+        "artifactRef": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "vesselId",
+        "title",
+        "subsystem",
+        "status",
+        "measuredValue",
+        "requiredValue",
+        "author",
+        "artifactRef",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "AgentRunDoc": {
+      "title": "AgentRunDoc",
+      "description": "Saved autonomous AI agent run snapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agentId": { "type": "string", "maxLength": 48 },
+        "agentName": { "type": "string", "maxLength": 80 },
+        "taskType": { "type": "string", "maxLength": 48 },
+        "vesselId": { "type": "string", "maxLength": 80 },
+        "vesselLabel": { "type": "string", "maxLength": 120 },
+        "measuredValue": { "type": "string", "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "status": {
+          "type": "string",
+          "enum": ["queued", "running", "completed", "failed"]
+        },
+        "provider": { "type": "string", "enum": ["gemini", "openai", "anthropic"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "agentId",
+        "agentName",
+        "taskType",
+        "vesselId",
+        "vesselLabel",
+        "measuredValue",
+        "summary",
+        "status",
+        "provider",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner profile document."
+    },
+    "/users/{userId}/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/WorkspacePrefs" },
+      "description": "Saved 5D levers and active vessel per user."
+    },
+    "/users/{userId}/vesselOverrides/{vesselId}": {
+      "schema": { "$ref": "#/entities/VesselOverrideDoc" },
+      "description": "Live parametric edits for vessels owned by the user."
+    },
+    "/users/{userId}/flightLogs/{logId}": {
+      "schema": { "$ref": "#/entities/FlightLog" },
+      "description": "Saved sublight vs warp flight simulations and USD mission costs."
+    },
+    "/users/{userId}/evidence/{recordId}": {
+      "schema": { "$ref": "#/entities/EvidenceDoc" },
+      "description": "Verification evidence history synced for the user."
+    },
+    "/users/{userId}/agentRuns/{runId}": {
+      "schema": { "$ref": "#/entities/AgentRunDoc" },
+      "description": "24/7 AI multi-agent crew execution archive."
+    }
+  }
+}

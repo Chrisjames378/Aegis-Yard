@@ -1,0 +1,269 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Global Primitives ──
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isFiniteNum(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    // ── Validation Blueprints (called on both create and update) ──
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStr(data.displayName, 1, 120)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspacePrefs(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'activeVesselId', 'laborRateUsdHr', 'launchCostUsdKg',
+          'contingencyPct', 'shifts', 'automationOffsetPct', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'activeVesselId', 'laborRateUsdHr', 'launchCostUsdKg',
+          'contingencyPct', 'shifts', 'automationOffsetPct', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.activeVesselId)
+        && isFiniteNum(data.laborRateUsdHr, 10, 2000)
+        && isFiniteNum(data.launchCostUsdKg, 50, 50000)
+        && isFiniteNum(data.contingencyPct, 0, 100)
+        && (data.shifts is int && data.shifts >= 1 && data.shifts <= 3)
+        && isFiniteNum(data.automationOffsetPct, 0, 80)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVesselOverride(data, userId, vesselId) {
+      return data.keys().hasAll([
+          'ownerId', 'vesselId', 'designation', 'name',
+          'dryTonnes', 'propellantTonnes', 'payloadTonnes',
+          'totalThrustKn', 'ispSec', 'deltaVKms',
+          'reactorMw', 'radiatorMw', 'lengthM', 'beamM', 'heightM', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'vesselId', 'designation', 'name',
+          'dryTonnes', 'propellantTonnes', 'payloadTonnes',
+          'totalThrustKn', 'ispSec', 'deltaVKms',
+          'reactorMw', 'radiatorMw', 'lengthM', 'beamM', 'heightM',
+          'armorScale', 'hardpointCount', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.vesselId == vesselId
+        && isValidId(data.vesselId)
+        && isStr(data.designation, 1, 32)
+        && isStr(data.name, 1, 80)
+        && isFiniteNum(data.dryTonnes, 1, 500000)
+        && isFiniteNum(data.propellantTonnes, 0, 1000000)
+        && isFiniteNum(data.payloadTonnes, 0, 500000)
+        && isFiniteNum(data.totalThrustKn, 0, 50000000)
+        && isFiniteNum(data.ispSec, 1, 1000000)
+        && isFiniteNum(data.deltaVKms, 0, 100000)
+        && isFiniteNum(data.reactorMw, 0, 500000)
+        && isFiniteNum(data.radiatorMw, 0, 500000)
+        && isFiniteNum(data.lengthM, 1, 5000)
+        && isFiniteNum(data.beamM, 1, 2000)
+        && isFiniteNum(data.heightM, 1, 2000)
+        && (!('armorScale' in data) || isFiniteNum(data.armorScale, 0.5, 3))
+        && (!('hardpointCount' in data) || (data.hardpointCount is int && data.hardpointCount >= 0 && data.hardpointCount <= 12))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFlightLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'vesselId', 'vesselLabel', 'fromId', 'toId',
+          'propulsionMode', 'warpFactor', 'transitLabel',
+          'fuelCostUsd', 'buildCostUsd', 'totalMissionUsd', 'feasible', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'vesselId', 'vesselLabel', 'fromId', 'toId',
+          'propulsionMode', 'warpFactor', 'transitLabel',
+          'fuelCostUsd', 'buildCostUsd', 'totalMissionUsd', 'feasible', 'notes', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isStr(data.vesselId, 1, 80)
+        && isStr(data.vesselLabel, 1, 120)
+        && isStr(data.fromId, 1, 32)
+        && isStr(data.toId, 1, 32)
+        && data.propulsionMode in ['sublight', 'warp']
+        && isFiniteNum(data.warpFactor, 0, 9.99)
+        && isStr(data.transitLabel, 1, 64)
+        && isFiniteNum(data.fuelCostUsd, 0, 1000000000000000)
+        && isFiniteNum(data.buildCostUsd, 0, 1000000000000000)
+        && isFiniteNum(data.totalMissionUsd, 0, 1000000000000000)
+        && data.feasible is bool
+        && (!('notes' in data) || isStr(data.notes, 0, 240))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEvidenceDoc(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'vesselId', 'title', 'subsystem', 'status',
+          'measuredValue', 'requiredValue', 'author', 'artifactRef', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'vesselId', 'title', 'subsystem', 'status',
+          'measuredValue', 'requiredValue', 'author', 'artifactRef', 'notes', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isStr(data.vesselId, 1, 80)
+        && isStr(data.title, 1, 160)
+        && isStr(data.subsystem, 1, 48)
+        && data.status in ['verified', 'prepared', 'outstanding', 'blocked', 'failed']
+        && isStr(data.measuredValue, 0, 120)
+        && isStr(data.requiredValue, 0, 120)
+        && isStr(data.author, 1, 80)
+        && isStr(data.artifactRef, 0, 80)
+        && isStr(data.notes, 0, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAgentRunDoc(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'agentId', 'agentName', 'taskType', 'vesselId',
+          'vesselLabel', 'measuredValue', 'summary', 'status', 'provider', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'agentId', 'agentName', 'taskType', 'vesselId',
+          'vesselLabel', 'measuredValue', 'summary', 'status', 'provider', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isStr(data.agentId, 1, 48)
+        && isStr(data.agentName, 1, 80)
+        && isStr(data.taskType, 1, 48)
+        && isStr(data.vesselId, 1, 80)
+        && isStr(data.vesselLabel, 1, 120)
+        && isStr(data.measuredValue, 0, 120)
+        && isStr(data.summary, 0, 400)
+        && data.status in ['queued', 'running', 'completed', 'failed']
+        && data.provider in ['gemini', 'openai', 'anthropic']
+        && data.createdAt is timestamp;
+    }
+
+    // ── Owner-Scoped Collections ──
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      match /workspaces/{workspaceId} {
+        allow get: if isValidId(userId) && isValidId(workspaceId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(workspaceId) && isOwner(userId)
+          && isValidWorkspacePrefs(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(workspaceId) && isOwner(userId)
+          && isValidWorkspacePrefs(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'activeVesselId', 'laborRateUsdHr', 'launchCostUsdKg',
+            'contingencyPct', 'shifts', 'automationOffsetPct', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(workspaceId) && isOwner(userId);
+      }
+
+      match /vesselOverrides/{vesselId} {
+        allow get: if isValidId(userId) && isValidId(vesselId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(vesselId) && isOwner(userId)
+          && isValidVesselOverride(incoming(), userId, vesselId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(vesselId) && isOwner(userId)
+          && isValidVesselOverride(incoming(), userId, vesselId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().vesselId == existing().vesselId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'designation', 'name', 'dryTonnes', 'propellantTonnes', 'payloadTonnes',
+            'totalThrustKn', 'ispSec', 'deltaVKms', 'reactorMw', 'radiatorMw',
+            'lengthM', 'beamM', 'heightM', 'armorScale', 'hardpointCount', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(vesselId) && isOwner(userId);
+      }
+
+      match /flightLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(logId) && isOwner(userId)
+          && isValidFlightLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      match /evidence/{recordId} {
+        allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(recordId) && isOwner(userId)
+          && isValidEvidenceDoc(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(recordId) && isOwner(userId)
+          && isValidEvidenceDoc(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(recordId) && isOwner(userId);
+      }
+
+      match /agentRuns/{runId} {
+        allow get: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(runId) && isOwner(userId)
+          && isValidAgentRunDoc(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(runId) && isOwner(userId);
+      }
+    }
+  }
+}

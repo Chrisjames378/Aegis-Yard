@@ -1,0 +1,6 @@
+{
+  "name": "Aegis Yard",
+  "description": "Near-future spacecraft CAD studio with Three.js 3D deck navigation, FreeCAD/GLB validation, dimension-aware blueprints, moving-system simulations, and AI engineering audits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
