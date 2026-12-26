@@ -43,6 +43,7 @@ import {
   signInWithGoogle,
   signOutUser,
 } from './firebase';
+import { Analytics } from '@vercel/analytics/react';
 
 const STORAGE_EVIDENCE = 'aegis-yard-evidence-v1';
 const STORAGE_CUSTOM_FLEET = 'aegis-yard-custom-fleet-v1';
@@ -1024,6 +1025,7 @@ export default function App() {
         requestedTab={requestedAiTab}
         tabRequestId={tabRequestId}
       />
+      <Analytics />
     </div>
   );
 }
